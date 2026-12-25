@@ -1,0 +1,273 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------------
+    // Helper Functions
+    // -------------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function userDocExists() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return userDocExists() && getUserData().role == role;
+    }
+
+    function restaurantExists(restaurantId) {
+      return exists(/databases/$(database)/documents/restaurants/$(restaurantId));
+    }
+
+    function getRestaurantData(restaurantId) {
+      return get(/databases/$(database)/documents/restaurants/$(restaurantId)).data;
+    }
+
+    function isRestaurantOwner(restaurantId) {
+      return isSignedIn()
+        && restaurantExists(restaurantId)
+        && getRestaurantData(restaurantId).ownerId == request.auth.uid;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidNumber(val) {
+      return (val is int || val is float);
+    }
+
+    function isNonNegativeNumber(val) {
+      return isValidNumber(val) && val >= 0;
+    }
+
+    function isOptionalTimestamp(data, field) {
+      return !(field in data)
+        || data[field] == null
+        || data[field] is timestamp;
+    }
+
+    function onlyChangedFields(allowedFields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedFields);
+    }
+
+    function immutableIfPresent(field) {
+      return !(field in resource.data) || request.resource.data[field] == resource.data[field];
+    }
+
+    // -------------------------------------------------------------------------
+    // Domain Validators
+    // -------------------------------------------------------------------------
+    function isValidUser(data) {
+      return data.keys().hasOnly([
+          'uid', 'name', 'email', 'role', 'phone', 'address', 'isOnline', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.uid, 1, 128)
+        && isValidString(data.name, 1, 120)
+        && isValidString(data.email, 3, 254)
+        && data.role in ['customer', 'restaurant', 'delivery']
+        && isOptionalString(data, 'phone', 30)
+        && isOptionalString(data, 'address', 500)
+        && (!('isOnline' in data) || data.isOnline is bool)
+        && isOptionalTimestamp(data, 'createdAt')
+        && isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidRestaurant(data) {
+      return data.keys().hasOnly([
+          'ownerId', 'name', 'cuisine', 'address', 'rating',
+          'deliveryTimeMins', 'costForTwo', 'imageUrl', 'isOpen',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.ownerId, 1, 128)
+        && isValidString(data.name, 1, 150)
+        && isOptionalString(data, 'cuisine', 100)
+        && isOptionalString(data, 'address', 500)
+        && (!('rating' in data) || (isValidNumber(data.rating) && data.rating >= 0 && data.rating <= 5))
+        && (!('deliveryTimeMins' in data) || (isValidNumber(data.deliveryTimeMins) && data.deliveryTimeMins >= 0 && data.deliveryTimeMins <= 300))
+        && (!('costForTwo' in data) || (isValidNumber(data.costForTwo) && data.costForTwo >= 0 && data.costForTwo <= 100000))
+        && isOptionalString(data, 'imageUrl', 2048)
+        && (!('isOpen' in data) || data.isOpen is bool)
+        && isOptionalTimestamp(data, 'createdAt')
+        && isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidMenuItem(data, restaurantId) {
+      return data.keys().hasOnly([
+          'restaurantId', 'name', 'description', 'price', 'category',
+          'isVeg', 'isAvailable', 'imageUrl', 'createdAt', 'updatedAt'
+        ])
+        && data.restaurantId == restaurantId
+        && isValidString(data.name, 1, 150)
+        && isOptionalString(data, 'description', 1000)
+        && isNonNegativeNumber(data.price) && data.price <= 100000
+        && isOptionalString(data, 'category', 100)
+        && (!('isVeg' in data) || data.isVeg is bool)
+        && (!('isAvailable' in data) || data.isAvailable is bool)
+        && isOptionalString(data, 'imageUrl', 2048)
+        && isOptionalTimestamp(data, 'createdAt')
+        && isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasOnly([
+          'customerId', 'restaurantId', 'restaurantOwnerId', 'deliveryPartnerId',
+          'items', 'subtotal', 'deliveryFee', 'total', 'deliveryAddress',
+          'status', 'statusHistory', 'createdAt', 'updatedAt'
+        ])
+        && isValidString(data.customerId, 1, 128)
+        && isValidString(data.restaurantId, 1, 128)
+        && isValidString(data.restaurantOwnerId, 1, 128)
+        && (data.deliveryPartnerId == null || isValidString(data.deliveryPartnerId, 1, 128))
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 100
+        && isNonNegativeNumber(data.subtotal) && data.subtotal <= 1000000
+        && isNonNegativeNumber(data.deliveryFee) && data.deliveryFee <= 100000
+        && isNonNegativeNumber(data.total) && data.total <= 1100000
+        && isValidString(data.deliveryAddress, 1, 500)
+        && data.status in [
+          'PLACED', 'ACCEPTED', 'PREPARING', 'READY_FOR_PICKUP',
+          'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELLED'
+        ]
+        && (!('statusHistory' in data) || (data.statusHistory is list && data.statusHistory.size() <= 20))
+        && isOptionalTimestamp(data, 'createdAt')
+        && isOptionalTimestamp(data, 'updatedAt');
+    }
+
+    function isValidRestaurantOrderTransition(oldStatus, newStatus) {
+      return (oldStatus == 'PLACED' && newStatus in ['ACCEPTED', 'CANCELLED'])
+        || (oldStatus == 'ACCEPTED' && newStatus in ['PREPARING', 'CANCELLED'])
+        || (oldStatus == 'PREPARING' && newStatus == 'READY_FOR_PICKUP');
+    }
+
+    function isValidDeliveryOrderTransition(oldStatus, newStatus) {
+      return (oldStatus == 'READY_FOR_PICKUP' && newStatus == 'OUT_FOR_DELIVERY')
+        || (oldStatus == 'OUT_FOR_DELIVERY' && newStatus == 'DELIVERED');
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules
+    // -------------------------------------------------------------------------
+
+    // Users: private profile, owner-only read/create/update, immutable uid & role
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && isValidUser(request.resource.data)
+        && request.resource.data.uid == request.auth.uid;
+      allow update: if isOwner(uid)
+        && isValidUser(request.resource.data)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.role == resource.data.role
+        && immutableIfPresent('createdAt');
+      allow delete: if false;
+    }
+
+    // Restaurants: public read, created by users with role 'restaurant', owned by ownerId
+    match /restaurants/{restaurantId} {
+      allow read: if true;
+      allow create: if hasRole('restaurant')
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidRestaurant(request.resource.data);
+      allow update: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && immutableIfPresent('createdAt')
+        && isValidRestaurant(request.resource.data);
+      allow delete: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      // Menu subcollection: public read, write restricted to parent restaurant owner
+      match /menu/{itemId} {
+        allow read: if true;
+        allow create: if isRestaurantOwner(restaurantId)
+          && isValidMenuItem(request.resource.data, restaurantId);
+        allow update: if isRestaurantOwner(restaurantId)
+          && request.resource.data.restaurantId == resource.data.restaurantId
+          && immutableIfPresent('createdAt')
+          && isValidMenuItem(request.resource.data, restaurantId);
+        allow delete: if isRestaurantOwner(restaurantId);
+      }
+    }
+
+    // Orders: strict participant read & role-based state-machine updates
+    match /orders/{orderId} {
+      allow read: if isSignedIn() && (
+        resource.data.customerId == request.auth.uid
+        || resource.data.restaurantOwnerId == request.auth.uid
+        || resource.data.deliveryPartnerId == request.auth.uid
+        || (
+          hasRole('delivery')
+          && resource.data.status == 'READY_FOR_PICKUP'
+          && resource.data.deliveryPartnerId == null
+        )
+      );
+
+      allow create: if isSignedIn()
+        && request.resource.data.customerId == request.auth.uid
+        && request.resource.data.status == 'PLACED'
+        && request.resource.data.deliveryPartnerId == null
+        && restaurantExists(request.resource.data.restaurantId)
+        && getRestaurantData(request.resource.data.restaurantId).ownerId == request.resource.data.restaurantOwnerId
+        && isValidOrder(request.resource.data);
+
+      allow update: if isSignedIn()
+        && isValidOrder(request.resource.data)
+        && (
+          // Customer can only cancel while PLACED
+          (
+            resource.data.customerId == request.auth.uid
+            && resource.data.status == 'PLACED'
+            && request.resource.data.status == 'CANCELLED'
+            && onlyChangedFields(['status', 'statusHistory', 'updatedAt'])
+          )
+          // Restaurant owner transitions: PLACED -> ACCEPTED|CANCELLED, ACCEPTED -> PREPARING|CANCELLED, PREPARING -> READY_FOR_PICKUP
+          || (
+            resource.data.restaurantOwnerId == request.auth.uid
+            && onlyChangedFields(['status', 'statusHistory', 'updatedAt'])
+            && isValidRestaurantOrderTransition(resource.data.status, request.resource.data.status)
+          )
+          // Delivery partner accepts an unassigned READY_FOR_PICKUP order
+          || (
+            hasRole('delivery')
+            && resource.data.status == 'READY_FOR_PICKUP'
+            && resource.data.deliveryPartnerId == null
+            && request.resource.data.deliveryPartnerId == request.auth.uid
+            && request.resource.data.status == 'READY_FOR_PICKUP'
+            && onlyChangedFields(['deliveryPartnerId', 'statusHistory', 'updatedAt'])
+          )
+          // Assigned delivery partner progresses: READY_FOR_PICKUP -> OUT_FOR_DELIVERY -> DELIVERED
+          || (
+            hasRole('delivery')
+            && resource.data.deliveryPartnerId == request.auth.uid
+            && onlyChangedFields(['status', 'statusHistory', 'updatedAt'])
+            && isValidDeliveryOrderTransition(resource.data.status, request.resource.data.status)
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // Default deny all other paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

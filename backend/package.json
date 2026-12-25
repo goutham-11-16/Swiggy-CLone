@@ -1,0 +1,23 @@
+{
+  "name": "swiggy-clone-backend",
+  "version": "1.0.0",
+  "description": "Shared Firebase Cloud Functions & Express REST API backend for Swiggy Clone (Customer, Restaurant, Delivery apps)",
+  "main": "index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "seed": "node scripts/seed.js",
+    "serve": "firebase emulators:start --only functions,firestore,auth",
+    "deploy": "firebase deploy --only functions,firestore"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "firebase-admin": "^13.1.0",
+    "firebase-functions": "^6.3.2"
+  }
+}
