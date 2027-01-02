@@ -1,0 +1,125 @@
+.service-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  width: 100%;
+  max-width: 560px;
+}
+
+.service-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 12px 10px 10px;
+  border-radius: 18px 18px 10px 10px;
+  text-decoration: none;
+  min-height: 82px;
+  transition: transform var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+  border: 1px solid transparent;
+}
+
+.service-tab:hover {
+  transform: translateY(-2px);
+}
+
+.service-tab-icon {
+  font-size: 1.7rem;
+  line-height: 1;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25));
+}
+
+.service-eta-pill {
+  position: absolute;
+  top: 38px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.45);
+  white-space: nowrap;
+}
+
+.service-eta-pill.soon {
+  background: #6b7280;
+}
+
+.service-tab-label {
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 700;
+  margin-top: 8px;
+}
+
+/* Dark / Festive Food Header Variant */
+.service-switcher.variant-dark .service-tab {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.service-switcher.variant-dark .service-tab.active {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.52);
+  color: #ffffff;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+}
+
+/* Mint Light Instamart Variant */
+.service-switcher.variant-light .service-tab {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(15, 118, 110, 0.12);
+  color: #374151;
+}
+
+.service-switcher.variant-light .service-tab.active {
+  background: #ffffff;
+  border-color: #0d9488;
+  color: #064e3b;
+  box-shadow: 0 8px 22px rgba(6, 78, 59, 0.12);
+}
+
+/* Dineout Obsidian Dark Variant */
+.service-switcher.variant-obsidian .service-tab {
+  background: #171920;
+  border-color: #262934;
+  color: #9ca3af;
+}
+
+.service-switcher.variant-obsidian .service-tab.active {
+  background: linear-gradient(180deg, #1f222b 0%, #0d0e12 100%);
+  border-color: rgba(255, 255, 255, 0.68);
+  color: #ffffff;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+@media (max-width: 640px) {
+  .service-switcher {
+    max-width: 100%;
+    gap: 6px;
+  }
+
+  .service-tab {
+    min-height: 76px;
+    padding: 10px 6px 8px;
+    border-radius: 16px 16px 8px 8px;
+  }
+
+  .service-tab-icon {
+    font-size: 1.55rem;
+  }
+
+  .service-eta-pill {
+    top: 34px;
+    font-size: 0.62rem;
+  }
+
+  .service-tab-label {
+    font-size: 0.78rem;
+  }
+}

@@ -1,0 +1,109 @@
+.im-drawer-header {
+  background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);
+}
+
+.im-savings-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.im-cart-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px dashed var(--color-border);
+}
+
+.im-cart-row:last-child {
+  border-bottom: none;
+}
+
+.im-cart-row img {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+
+.im-cart-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.im-cart-meta strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.im-cart-meta span {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+
+.im-cart-prices {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 0.84rem;
+}
+
+.im-cart-prices s {
+  color: var(--color-text-muted);
+  font-size: 0.76rem;
+}
+
+.im-qty-pill {
+  display: inline-flex;
+  align-items: center;
+  border: 1.5px solid #2563eb;
+  border-radius: 9px;
+  background: #fff;
+  color: #2563eb;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.im-qty-pill button {
+  width: 30px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #2563eb;
+}
+
+.im-qty-pill button:hover {
+  background: #eff6ff;
+}
+
+.im-qty-pill span {
+  font-weight: 800;
+  font-size: 0.88rem;
+  min-width: 22px;
+  text-align: center;
+}
+
+.im-checkout-btn {
+  background: #2563eb;
+  color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.3);
+}
+
+.im-checkout-btn:hover {
+  background: #1d4ed8;
+}
